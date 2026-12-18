@@ -11,3 +11,69 @@ body { margin: 0; background: #f1f5f9; color: #1e293b; font-family: Arial, sans-
 button { background: #2563eb; color: white; border: 0; border-radius: 8px; padding: 10px 15px; cursor: pointer; }
 button:hover { background: #1d4ed8; }
 .footer { text-align: center; padding: 20px; background: #e2e8f0; }
+
+
+/* Form tạo bài viết - Buổi 6 */
+.post-form-card {
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 18px;
+  box-shadow: 0 2px 8px #0001;
+}
+
+.post-form-card h2 {
+  margin: 0 0 14px;
+  font-size: 18px;
+}
+
+.post-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-group label {
+  font-weight: bold;
+  font-size: 14px;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+
+.error-text {
+  color: #dc2626;
+  font-size: 13px;
+}
+
+.topic-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: bold;
+}
