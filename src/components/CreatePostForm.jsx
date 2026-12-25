@@ -12,7 +12,7 @@ function sanitizeText(rawText) {
 
 function CreatePostForm({ onAddPost }) {
   const [author, setAuthor] = useState("");
-  const [topic, setTopic] = useState("React");
+  const [topic, setTopic] = useState("Học tập");
   const [content, setContent] = useState("");
   const [errors, setErrors] = useState({});
 
@@ -36,7 +36,7 @@ function CreatePostForm({ onAddPost }) {
     return nextErrors;
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
 
     // Bước 1: Khử trùng dữ liệu trước khi kiểm tra
@@ -50,18 +50,20 @@ function CreatePostForm({ onAddPost }) {
       return;
     }
 
-    // Bước 3: Truyền dữ liệu hợp lệ lên component cha (App)
-    onAddPost({
+    // Bước 3: Truyền dữ liệu hợp lệ lên component cha (App) và chờ kết quả POST
+    const isSuccess = await onAddPost({
       author: cleanAuthor,
       topic,
       content: cleanContent,
     });
 
-    // Bước 4: Đặt lại form về trạng thái ban đầu
-    setAuthor("");
-    setTopic("React");
-    setContent("");
-    setErrors({});
+    // Bước 4: Chỉ đặt lại form khi gửi bài thành công
+    if (isSuccess !== false) {
+      setAuthor("");
+      setTopic("Học tập");
+      setContent("");
+      setErrors({});
+    }
   }
 
   return (
@@ -90,10 +92,9 @@ function CreatePostForm({ onAddPost }) {
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
           >
-            <option value="React">React</option>
-            <option value="JavaScript">JavaScript</option>
-            <option value="UI/UX">UI/UX</option>
-            <option value="Chia sẻ học tập">Chia sẻ học tập</option>
+            <option value="Học tập">Học tập</option>
+            <option value="Công nghệ">Công nghệ</option>
+            <option value="Chia sẻ">Chia sẻ</option>
           </select>
         </div>
 
