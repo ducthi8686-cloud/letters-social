@@ -1,123 +1,189 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
-const MAX_CONTENT_LENGTH = 250;
-
-// Hàm khử trùng và chuẩn hóa chuỗi đầu vào
-function sanitizeText(rawText) {
-  return rawText
-    .replace(/<[^>]*>/g, "") // Loại bỏ thẻ HTML thô (vd: <script>, <b>)
-    .replace(/[ \t]+/g, " ") // Gộp nhiều dấu cách liên tiếp thành 1 dấu cách
-    .trim();                 // Xóa khoảng trắng dư ở đầu và cuối
+function readImageAsDataUrl(file, callback) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    if (typeof reader.result === "string") {
+      callback(reader.result);
+    }
+  };
+  reader.readAsDataURL(file);
 }
 
-function CreatePostForm({ onAddPost }) {
+function CreatePostForm({ onAddPost, sending = false }) {
   const [author, setAuthor] = useState("");
   const [topic, setTopic] = useState("Học tập");
+  const [avatar, setAvatar] = useState("");
+  const [image, setImage] = useState("");
   const [content, setContent] = useState("");
-  const [errors, setErrors] = useState({});
+  const [error, setError] = useState("");
 
-  function validateForm(cleanAuthor, cleanContent) {
-    const nextErrors = {};
+  const avatarFileRef = useRef(null);
+  const imageFileRef = useRef(null);
 
-    if (!cleanAuthor) {
-      nextErrors.author = "Vui lòng nhập tên tác giả.";
-    } else if (cleanAuthor.length < 2) {
-      nextErrors.author = "Tên tác giả phải có ít nhất 2 ký tự.";
-    }
+  const authorInitial = (author.trim() || "Bạn").charAt(0).toUpperCase();
 
-    if (!cleanContent) {
-      nextErrors.content = "Nội dung bài viết không được để trống.";
-    } else if (cleanContent.length < 5) {
-      nextErrors.content = "Nội dung bài viết cần tối thiểu 5 ký tự.";
-    } else if (cleanContent.length > MAX_CONTENT_LENGTH) {
-      nextErrors.content = `Nội dung không được vượt quá ${MAX_CONTENT_LENGTH} ký tự.`;
-    }
+  function clearAvatar() {
+    setAvatar("");
+    if (avatarFileRef.current) avatarFileRef.current.value = "";
+  }
 
-    return nextErrors;
+  function clearImage() {
+    setImage("");
+    if (imageFileRef.current) imageFileRef.current.value = "";
   }
 
   async function handleSubmit(e) {
     e.preventDefault();
-
-    // Bước 1: Khử trùng dữ liệu trước khi kiểm tra
-    const cleanAuthor = sanitizeText(author);
-    const cleanContent = sanitizeText(content);
-
-    // Bước 2: Xác thực dữ liệu sạch
-    const validationErrors = validateForm(cleanAuthor, cleanContent);
-    if (Object.keys(validationErrors).length > 0) {
-      setErrors(validationErrors);
+    const cleanContent = content.trim();
+    if (!cleanContent) {
+      setError("Vui lòng nhập nội dung bài viết!");
       return;
     }
 
-    // Bước 3: Truyền dữ liệu hợp lệ lên component cha (App) và chờ kết quả POST
-    const isSuccess = await onAddPost({
+    const cleanAuthor = author.trim() || "Bạn";
+    setError("");
+
+    const result = await onAddPost({
       author: cleanAuthor,
       topic,
       content: cleanContent,
+      avatar: avatar.trim(),
+      image: image.trim(),
     });
 
-    // Bước 4: Chỉ đặt lại form khi gửi bài thành công
-    if (isSuccess !== false) {
+    if (result !== false) {
       setAuthor("");
       setTopic("Học tập");
       setContent("");
-      setErrors({});
+      clearAvatar();
+      clearImage();
     }
   }
 
   return (
-    <section className="post-form-card">
-      <h2>Tạo bài viết mới</h2>
-      <form onSubmit={handleSubmit} className="post-form" noValidate>
-        <div className="form-group">
-          <label htmlFor="author">Tên tác giả</label>
+    <form className="create-post-form" onSubmit={handleSubmit} noValidate>
+      <h3>Đăng bài viết mới</h3>
+
+      <div className="form-row">
+        <input
+          type="text"
+          className="form-input"
+          placeholder="Tên của bạn (mặc định: Bạn)"
+          value={author}
+          onChange={(e) => setAuthor(e.target.value)}
+        />
+        <select
+          className="form-select"
+          value={topic}
+          onChange={(e) => setTopic(e.target.value)}
+          aria-label="Chủ đề bài viết"
+        >
+          <option value="Học tập">Học tập</option>
+          <option value="Công nghệ">Công nghệ</option>
+          <option value="Chia sẻ">Chia sẻ</option>
+        </select>
+      </div>
+
+      <div className="avatar-picker-row">
+        {avatar ? (
+          <img
+            className="avatar-preview-img"
+            src={avatar}
+            alt="Avatar xem trước"
+          />
+        ) : (
+          <span className="post-avatar" aria-hidden="true">
+            {authorInitial}
+          </span>
+        )}
+        <label className="avatar-upload-btn">
+          📷 Chọn ảnh avatar
           <input
-            id="author"
-            type="text"
-            placeholder="Nhập họ tên của bạn..."
-            value={author}
-            onChange={(e) => {
-              setAuthor(e.target.value);
-              if (errors.author) setErrors((prev) => ({ ...prev, author: "" }));
-            }}
+            ref={avatarFileRef}
+            type="file"
+            accept="image/*"
+            onChange={(e) => readImageAsDataUrl(e.target.files?.[0], setAvatar)}
+            hidden
           />
-          {errors.author && <small className="error-text">{errors.author}</small>}
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="topic">Chủ đề</label>
-          <select
-            id="topic"
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
+        </label>
+        <input
+          type="url"
+          className="form-input avatar-url-input"
+          placeholder="Hoặc dán link ảnh avatar..."
+          value={avatar.startsWith("data:") ? "" : avatar}
+          onChange={(e) => setAvatar(e.target.value)}
+        />
+        {avatar && (
+          <button
+            type="button"
+            className="avatar-clear-btn"
+            onClick={clearAvatar}
           >
-            <option value="Học tập">Học tập</option>
-            <option value="Công nghệ">Công nghệ</option>
-            <option value="Chia sẻ">Chia sẻ</option>
-          </select>
-        </div>
+            Xóa ảnh
+          </button>
+        )}
+      </div>
 
-        <div className="form-group">
-          <label htmlFor="content">
-            Nội dung bài viết ({content.length}/{MAX_CONTENT_LENGTH})
-          </label>
-          <textarea
-            id="content"
-            rows="3"
-            placeholder="Bạn đang nghĩ gì về buổi học hôm nay?"
-            value={content}
-            onChange={(e) => {
-              setContent(e.target.value);
-              if (errors.content) setErrors((prev) => ({ ...prev, content: "" }));
-            }}
+      <textarea
+        className="form-textarea"
+        rows={3}
+        placeholder="Bạn đang nghĩ gì thế?"
+        value={content}
+        onChange={(e) => {
+          setContent(e.target.value);
+          if (error) setError("");
+        }}
+      />
+
+      <div className="avatar-picker-row">
+        <label className="avatar-upload-btn">
+          🖼️ Đính kèm ảnh bài viết
+          <input
+            ref={imageFileRef}
+            type="file"
+            accept="image/*"
+            onChange={(e) => readImageAsDataUrl(e.target.files?.[0], setImage)}
+            hidden
           />
-          {errors.content && <small className="error-text">{errors.content}</small>}
-        </div>
+        </label>
+        <input
+          type="url"
+          className="form-input avatar-url-input"
+          placeholder="Hoặc dán link ảnh minh họa..."
+          value={image.startsWith("data:") ? "" : image}
+          onChange={(e) => setImage(e.target.value)}
+        />
+        {image && (
+          <button
+            type="button"
+            className="avatar-clear-btn"
+            onClick={clearImage}
+          >
+            Gỡ ảnh
+          </button>
+        )}
+      </div>
 
-        <button type="submit">Đăng bài</button>
-      </form>
-    </section>
+      {image && (
+        <div className="post-image-preview-wrap">
+          <img
+            className="post-image-preview"
+            src={image}
+            alt="Ảnh đính kèm xem trước"
+          />
+        </div>
+      )}
+
+      {error && <p className="form-error">{error}</p>}
+
+      <div className="form-actions">
+        <button type="submit" disabled={sending}>
+          {sending ? "Đang gửi..." : "Đăng bài"}
+        </button>
+      </div>
+    </form>
   );
 }
 

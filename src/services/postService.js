@@ -5,15 +5,17 @@ export async function getPosts(signal) {
   if (!response.ok) throw new Error("Không tải được bài viết");
   const data = await response.json();
 
-  // Ánh xạ dữ liệu API về đúng cấu trúc PostCard cũ.
   return data.map((item) => ({
     id: `api-${item.id}`,
     author: `Thành viên ${item.userId}`,
+    avatar: "",
+    image: "",
     topic: "Công nghệ",
-    time: "Từ API",
+    time: "API",
     content: item.body,
     likes: 0,
     liked: false,
+    pinned: false,
     comments: [],
   }));
 }
